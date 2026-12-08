@@ -665,7 +665,7 @@ private fun MixerPanel(vm: DrumViewModel, onClose: () -> Unit) {
             ) {
                 Knob(
                     label = "MASTER", value = vm.master, color = Color.White,
-                    onChange = { vm.setMaster(it) },
+                    onChange = { vm.changeMaster(it) },
                     onDone = { vm.saveMixer() },
                     onTap = null
                 )

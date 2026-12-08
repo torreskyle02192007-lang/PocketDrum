@@ -150,7 +150,7 @@ class DrumViewModel(app: Application) : AndroidViewModel(app) {
         engine.setGain(id, g)
     }
 
-    fun setMaster(v: Float) {
+    fun changeMaster(v: Float) {
         master = v.coerceIn(0f, 1f)
         engine.setMaster(master)
     }
@@ -163,7 +163,7 @@ class DrumViewModel(app: Application) : AndroidViewModel(app) {
 
     fun resetMixer() {
         DrumKit.pads.forEach { setGain(it.id, 1f) }
-        setMaster(1f)
+        changeMaster(1f)
         saveMixer()
     }
 
