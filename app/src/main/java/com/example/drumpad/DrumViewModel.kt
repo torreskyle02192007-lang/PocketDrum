@@ -113,9 +113,10 @@ class DrumViewModel(app: Application) : AndroidViewModel(app) {
             customNames.add(if (name != null && sampleFile(it.id).exists()) name else null)
         }
         val snapshot = params.toList()
+        val customSnapshot = customNames.toList()
         scope.launch {
             DrumKit.pads.forEach {
-                if (customNames[it.id] != null) {
+                if (customSnapshot[it.id] != null) {
                     try { samples[it.id] = readSample(it.id) } catch (e: Exception) { }
                 }
                 engine.setSound(it.id, renderPad(it.id, snapshot[it.id]))
