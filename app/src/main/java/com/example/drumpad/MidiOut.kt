@@ -7,43 +7,57 @@ import android.media.midi.MidiManager
 import android.os.Handler
 import android.os.Looper
 
-/** Sends pad hits as MIDI notes (channel 10, General MIDI drums) to a connected USB MIDI host such as a PC. */
 class MidiOut(ctx: Context) {
-    private val mgr = ctx.getSystemService(Context.MIDI_SERVICE) as MidiManager
+    private val mgr: MidiManager? = try {
+        ctx.getSystemService(Context.MIDI_SERVICE) as? MidiManager
+    } catch (e: Throwable) {
+        null
+    }
     private val h = Handler(Looper.getMainLooper())
     @Volatile private var port: MidiInputPort? = null
 
-    // pad id -> General MIDI drum note
     private val notes = intArrayOf(49, 55, 57, 51, 48, 40, 46, 42, 38, 41, 36)
 
     fun connect() {
+        val m = mgr ?: return
         try {
-            mgr.devices.forEach { open(it) }
-            mgr.registerDeviceCallback(object : MidiManager.DeviceCallback() {
-                override fun onDeviceAdded(d: MidiDeviceInfo) = open(d)
+            m.devices.forEach { open(it) }
+            m.registerDeviceCallback(object : MidiManager.DeviceCallback() {
+                override fun onDeviceAdded(d: MidiDeviceInfo) { open(d) }
                 override fun onDeviceRemoved(d: MidiDeviceInfo) { port = null }
             }, h)
-        } catch (_: Exception) {}
+        } catch (e: Throwable) {
+        }
     }
 
     private fun open(info: MidiDeviceInfo) {
-        if (info.inputPortCount == 0 || port != null) return
-        mgr.openDevice(info, { dev -> if (port == null) port = dev?.openInputPort(0) }, h)
+        try {
+            val m = mgr ?: return
+            if (info.inputPortCount == 0 || port != null) return
+            m.openDevice(info, { dev ->
+                try {
+                    if (port == null) port = dev?.openInputPort(0)
+                } catch (e: Throwable) {
+                }
+            }, h)
+        } catch (e: Throwable) {
+        }
     }
 
     fun hit(padId: Int, velocity: Int = 110) {
         val p = port ?: return
         val n = notes.getOrNull(padId) ?: return
         try {
-            p.send(byteArrayOf(0x99.toByte(), n.toByte(), velocity.toByte()), 0, 3) // Note On, ch 10
+            p.send(byteArrayOf(0x99.toByte(), n.toByte(), velocity.toByte()), 0, 3)
             h.postDelayed({
-                try { p.send(byteArrayOf(0x89.toByte(), n.toByte(), 0), 0, 3) } catch (_: Exception) {}
-            }, 100) // Note Off
-        } catch (_: Exception) {}
+                try { p.send(byteArrayOf(0x89.toByte(), n.toByte(), 0), 0, 3) } catch (e: Throwable) {}
+            }, 100)
+        } catch (e: Throwable) {
+        }
     }
 
     fun close() {
-        try { port?.close() } catch (_: Exception) {}
+        try { port?.close() } catch (e: Throwable) {}
         port = null
     }
 }
